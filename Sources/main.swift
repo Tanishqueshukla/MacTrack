@@ -1,5 +1,6 @@
 import AppKit
 import ApplicationServices
+import ServiceManagement
 
 // MARK: - App delegate
 
@@ -109,6 +110,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         perm.target = self
         menu.addItem(perm)
 
+        let login = NSMenuItem(title: "Start at Login", action: #selector(toggleLoginItem(_:)), keyEquivalent: "")
+        login.target = self
+        login.state = loginItemEnabled() ? .on : .off
+        menu.addItem(login)
+
         menu.addItem(.separator())
         let quit = NSMenuItem(title: "Quit MacTrack", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         menu.addItem(quit)
@@ -129,6 +135,25 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         Two fingers make MacTrack step aside, so scroll, pinch and swipe work as usual.
         """)
+    }
+
+    private func loginItemEnabled() -> Bool {
+        SMAppService.mainApp.status == .enabled
+    }
+
+    @objc private func toggleLoginItem(_ sender: NSMenuItem) {
+        let service = SMAppService.mainApp
+        do {
+            if loginItemEnabled() {
+                try service.unregister()
+            } else {
+                try service.register()
+            }
+        } catch {
+            showInfo(title: "Could not change Start at Login",
+                     text: "\(error.localizedDescription)\n\nOpen System Settings → General → Login Items and add MacTrack by hand.")
+        }
+        sender.state = loginItemEnabled() ? .on : .off
     }
 
     @objc private func openPermissionFromMenu() {
@@ -217,10 +242,39 @@ func runDemo(engine: PadEngine, completion: @escaping () -> Void) {
 
 // MARK: - Entry point
 
+func runLoginItemCommand(_ action: String) -> Int32 {
+    let service = SMAppService.mainApp
+    switch action {
+    case "install":
+        do {
+            try service.register()
+        } catch {
+            print("[LoginItem] register failed: \(error.localizedDescription)")
+            return 1
+        }
+    case "remove":
+        do {
+            try service.unregister()
+        } catch {
+            print("[LoginItem] unregister failed: \(error.localizedDescription)")
+            return 1
+        }
+    default:
+        break
+    }
+    let enabled = service.status == .enabled
+    print("[LoginItem] status: \(enabled ? "enabled" : "not enabled (code \(service.status.rawValue))")")
+    return (enabled || action == "remove") ? 0 : 1
+}
+
 let arguments = CommandLine.arguments
 if arguments.contains("--selftest") {
     SystemControls.runSelfTest()
     exit(0)
+}
+if let index = arguments.firstIndex(of: "--login-item") {
+    let action = index + 1 < arguments.count ? arguments[index + 1] : "status"
+    exit(runLoginItemCommand(action))
 }
 
 let app = NSApplication.shared

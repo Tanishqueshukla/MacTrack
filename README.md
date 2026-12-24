@@ -60,7 +60,9 @@ When you start the app from Terminal, Terminal needs Accessibility permission, n
 3. Slide along an edge, tap a button, or draw a circle in the middle.
 4. Let go of right Command. The pad closes.
 
-From the **⌘ Pad** menu you can open **How to Use**, open **Accessibility Permission**, or quit the app.
+From the **⌘ Pad** menu you can open **How to Use**, open **Accessibility Permission**, turn **Start at Login** on or off, or quit the app.
+
+**Start at Login** is best when MacTrack.app is in your Applications folder. After you turn it on, macOS opens MacTrack at every login. If macOS asks for Accessibility permission after a login, allow it once and it will not ask again.
 
 ## Test modes
 
@@ -74,6 +76,14 @@ Feed fake touches through the whole pad (sliders, circle, line, two fingers, one
 
 ```bash
 ./MacTrack.app/Contents/MacOS/MacTrack --demo
+```
+
+Check or change the login item from Terminal:
+
+```bash
+./MacTrack.app/Contents/MacOS/MacTrack --login-item status
+./MacTrack.app/Contents/MacOS/MacTrack --login-item install
+./MacTrack.app/Contents/MacOS/MacTrack --login-item remove
 ```
 
 ## Troubleshooting

@@ -10,7 +10,7 @@ mkdir -p "$MACOS_DIR"
 ARCH="$(uname -m)"
 echo "Compiling MacTrack for $ARCH..."
 swiftc -O -swift-version 5 -target "$ARCH-apple-macos14.0" \
-  -framework AppKit -framework CoreAudio -framework CoreGraphics -framework ApplicationServices \
+  -framework AppKit -framework CoreAudio -framework CoreGraphics -framework ApplicationServices -framework ServiceManagement \
   Sources/*.swift \
   -o "$MACOS_DIR/MacTrack"
 
