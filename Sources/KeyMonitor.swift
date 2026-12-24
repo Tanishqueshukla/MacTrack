@@ -27,7 +27,7 @@ final class KeyMonitor {
                                           eventsOfInterest: mask,
                                           callback: keyTapCallback,
                                           userInfo: nil) else {
-            lastError = "Could not create the key/pointer monitor. Grant Accessibility permission to Terminal (or to TrackpadPrototype.app)."
+            lastError = "Could not create the key/pointer monitor. Grant Accessibility permission to MacTrack (or to Terminal if you start it from Terminal)."
             return false
         }
         let source = CFMachPortCreateRunLoopSource(kCFAllocatorDefault, tap, 0)

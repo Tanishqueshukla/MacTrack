@@ -1,17 +1,18 @@
 #!/bin/bash
-# Builds TrackpadPrototype.app with the command line tools (no Xcode needed).
+# Builds MacTrack.app with the command line tools (no Xcode needed).
 set -euo pipefail
 cd "$(dirname "$0")"
 
-APP="TrackpadPrototype.app"
+APP="MacTrack.app"
 MACOS_DIR="$APP/Contents/MacOS"
 mkdir -p "$MACOS_DIR"
 
-echo "Compiling..."
-swiftc -O -swift-version 5 \
+ARCH="$(uname -m)"
+echo "Compiling MacTrack for $ARCH..."
+swiftc -O -swift-version 5 -target "$ARCH-apple-macos14.0" \
   -framework AppKit -framework CoreAudio -framework CoreGraphics -framework ApplicationServices \
   Sources/*.swift \
-  -o "$MACOS_DIR/TrackpadPrototype"
+  -o "$MACOS_DIR/MacTrack"
 
 cat > "$APP/Contents/Info.plist" <<'PLIST'
 <?xml version="1.0" encoding="UTF-8"?>
@@ -19,17 +20,17 @@ cat > "$APP/Contents/Info.plist" <<'PLIST'
 <plist version="1.0">
 <dict>
     <key>CFBundleName</key>
-    <string>TrackpadPrototype</string>
+    <string>MacTrack</string>
     <key>CFBundleDisplayName</key>
-    <string>Trackpad Prototype</string>
+    <string>MacTrack</string>
     <key>CFBundleIdentifier</key>
-    <string>local.trackpad-prototype</string>
+    <string>com.tanishqueshukla.mactrack</string>
     <key>CFBundleExecutable</key>
-    <string>TrackpadPrototype</string>
+    <string>MacTrack</string>
     <key>CFBundlePackageType</key>
     <string>APPL</string>
     <key>CFBundleShortVersionString</key>
-    <string>0.1</string>
+    <string>0.1.0</string>
     <key>CFBundleVersion</key>
     <string>1</string>
     <key>LSMinimumSystemVersion</key>

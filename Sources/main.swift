@@ -1,4 +1,5 @@
 import AppKit
+import ApplicationServices
 
 // MARK: - App delegate
 
@@ -8,6 +9,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let keyMonitor = KeyMonitor()
     private let touchEngine = TouchEngine.shared
     private var statusItem: NSStatusItem?
+    private var permissionTimer: Timer?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.accessory)
@@ -24,28 +26,128 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             self?.engine.handleTouches(touches)
         }
 
-        let keyOK = keyMonitor.start()
-        if keyOK {
-            keyMonitor.onRightCommand = { [weak self] down in
-                self?.engine.setKeyDown(down)
-            }
-        } else {
-            print("[App] WARNING: \(keyMonitor.lastError ?? "Key monitor failed")")
-        }
+        let keyOK = startKeyMonitor()
 
         print("[App] Ready. touchReader=\(touchOK ? "ok" : "FAILED") keyMonitor=\(keyOK ? "ok" : "FAILED")")
         print("[App] Hold RIGHT Command (⌘) and touch the trackpad. Release to exit the pad.")
         fflush(stdout)
+
+        if !touchOK {
+            showInfo(title: "No trackpad found",
+                     text: "MacTrack could not read a trackpad on this Mac.\n\nUse the built-in trackpad or connect a Magic Trackpad, then open MacTrack again.")
+        }
+        if !keyOK {
+            askForAccessibility()
+        }
     }
+
+    // MARK: - Key monitor and Accessibility permission
+
+    private func startKeyMonitor() -> Bool {
+        guard keyMonitor.start() else { return false }
+        keyMonitor.onRightCommand = { [weak self] down in
+            self?.engine.setKeyDown(down)
+        }
+        permissionTimer?.invalidate()
+        permissionTimer = nil
+        print("[App] Accessibility OK — key monitor running")
+        fflush(stdout)
+        return true
+    }
+
+    private func askForAccessibility() {
+        let alert = NSAlert()
+        alert.messageText = "Allow MacTrack to control the trackpad"
+        alert.informativeText = """
+        MacTrack needs Accessibility permission to see the right Command key and the trackpad edges.
+
+        1. Click Open Settings.
+        2. Find MacTrack in the list and turn it on.
+        3. Come back to MacTrack. It starts working by itself.
+        """
+        alert.addButton(withTitle: "Open Settings")
+        alert.addButton(withTitle: "Later")
+        NSApp.activate(ignoringOtherApps: true)
+        if alert.runModal() == .alertFirstButtonReturn {
+            openAccessibilitySettings()
+        }
+        startPermissionTimer()
+    }
+
+    private func openAccessibilitySettings() {
+        // Asking with prompt=true adds MacTrack to the Accessibility list if it is not there yet.
+        let options = [kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true] as CFDictionary
+        _ = AXIsProcessTrustedWithOptions(options)
+        if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility") {
+            NSWorkspace.shared.open(url)
+        }
+    }
+
+    private func startPermissionTimer() {
+        guard permissionTimer == nil else { return }
+        permissionTimer = Timer.scheduledTimer(withTimeInterval: 1.5, repeats: true) { [weak self] _ in
+            guard let self = self, AXIsProcessTrusted() else { return }
+            if self.startKeyMonitor() {
+                self.showInfo(title: "MacTrack is ready",
+                              text: "Hold the right Command key (⌘) and touch the trackpad.\n\nRelease the key to go back to normal.")
+            }
+        }
+    }
+
+    // MARK: - Menu bar
 
     private func addStatusItem() {
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         item.button?.title = "⌘ Pad"
         let menu = NSMenu()
-        let quit = NSMenuItem(title: "Quit Trackpad Prototype", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+
+        let how = NSMenuItem(title: "How to Use…", action: #selector(showHowTo), keyEquivalent: "")
+        how.target = self
+        menu.addItem(how)
+
+        let perm = NSMenuItem(title: "Accessibility Permission…", action: #selector(openPermissionFromMenu), keyEquivalent: "")
+        perm.target = self
+        menu.addItem(perm)
+
+        menu.addItem(.separator())
+        let quit = NSMenuItem(title: "Quit MacTrack", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         menu.addItem(quit)
+
         item.menu = menu
         statusItem = item
+    }
+
+    @objc private func showHowTo() {
+        showInfo(title: "How to Use MacTrack", text: """
+        Hold the right Command key (⌘) and touch the trackpad. Release the key to stop.
+
+        Left edge: slide up and down for volume.
+        Right edge: slide up and down for brightness.
+        Top edge: Previous, Play/Pause, Next.
+        Bottom edge: Copy, Paste, Undo.
+        Middle: draw a circle to open Mission Control.
+
+        Two fingers make MacTrack step aside, so scroll, pinch and swipe work as usual.
+        """)
+    }
+
+    @objc private func openPermissionFromMenu() {
+        if AXIsProcessTrusted() {
+            showInfo(title: "Accessibility is allowed",
+                     text: "MacTrack already has Accessibility permission.")
+            return
+        }
+        openAccessibilitySettings()
+        startPermissionTimer()
+    }
+
+    private func showInfo(title: String, text: String) {
+        let alert = NSAlert()
+        alert.messageText = title
+        alert.informativeText = text
+        alert.addButton(withTitle: "OK")
+        NSApp.activate(ignoringOtherApps: true)
+        alert.runModal()
     }
 }
 

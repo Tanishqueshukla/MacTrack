@@ -1,61 +1,102 @@
 # MacTrack
 
-A small native macOS prototype of the ZincWolf Trackpad idea:
+MacTrack is an early prototype of a trackpad control pad for macOS.
 
-- Hold **right Command** (⌘) and the trackpad becomes a control pad.
-- **Left edge**: slide for volume.
-- **Right edge**: slide for brightness.
-- **Top edge**: Previous / Play-Pause / Next.
-- **Bottom edge**: Copy / Paste / Undo.
-- **Middle**: draw a circle to open Mission Control.
-- Release the key and everything goes back to normal.
+Hold the **right Command key (⌘)** and your trackpad becomes a control pad on the screen. Let go of the key and everything goes back to normal.
 
-## Build
+| Where you touch the trackpad | What it does |
+| --- | --- |
+| **Left edge** | Slide up and down to change the volume |
+| **Right edge** | Slide up and down to change the brightness |
+| **Top edge** | Previous / Play-Pause / Next track |
+| **Bottom edge** | Copy / Paste / Undo |
+| **Middle** | Draw a circle to open Mission Control |
+| **Two fingers** | MacTrack steps aside, so scroll, pinch and swipe work as usual |
+
+## What you need
+
+- A Mac with a built-in trackpad or an Apple Magic Trackpad.
+- macOS 14 (Sonoma) or newer.
+- For the ready-made download: an Apple Silicon Mac (M1 or newer).
+- For building from source: the Command Line Tools. To install them, run `xcode-select --install` in Terminal. Xcode is not needed.
+
+## Install
+
+### Option A: Download the app
+
+1. Open the [latest release](https://github.com/Tanishqueshukla/MacTrack/releases/latest).
+2. Download the `.zip` file, open it, and drag **MacTrack.app** into your Applications folder.
+3. Open **MacTrack** from Applications.
+   - The app is not signed by an Apple developer, so macOS blocks the first launch. Open **System Settings → Privacy & Security**, scroll down, click **Open Anyway**, and confirm.
+   - If macOS says "MacTrack is damaged", open Terminal and run this command, then open the app again:
+     ```bash
+     xattr -dr com.apple.quarantine /Applications/MacTrack.app
+     ```
+4. MacTrack asks for **Accessibility** permission. Click **Open Settings**, turn on **MacTrack** in the list, then come back to the app. MacTrack starts working by itself.
+
+### Option B: Build from source
 
 ```bash
+git clone https://github.com/Tanishqueshukla/MacTrack.git
+cd MacTrack
 ./build.sh
+open MacTrack.app
 ```
 
-This uses the Swift compiler that comes with the Command Line Tools. No Xcode project is needed.
+Then allow Accessibility as described in step 4 above.
 
-## Run
-
-From Terminal (best for the prototype, because Terminal already has Accessibility permission):
+To see the log in Terminal, start the app this way instead:
 
 ```bash
-./TrackpadPrototype.app/Contents/MacOS/TrackpadPrototype
+./MacTrack.app/Contents/MacOS/MacTrack
 ```
 
-Hold right Command and touch the trackpad. The log in Terminal prints slider values, button presses, the shape result and every action.
+When you start the app from Terminal, Terminal needs Accessibility permission, not MacTrack.
 
-If you launch the app with `open TrackpadPrototype.app` or double-click it, macOS may ask you to allow Accessibility for the app:
+## How to use it
 
-**System Settings → Privacy & Security → Accessibility → add TrackpadPrototype.app**
+1. Look for **⌘ Pad** in the menu bar. The app has no Dock icon.
+2. Hold the **right Command key** and touch the trackpad. The pad appears at the bottom of the screen.
+3. Slide along an edge, tap a button, or draw a circle in the middle.
+4. Let go of right Command. The pad closes.
 
-On macOS 27.3 and later, Apple moved this permission. See zincwolf.app/help/macos-27-3.
+From the **⌘ Pad** menu you can open **How to Use**, open **Accessibility Permission**, or quit the app.
 
 ## Test modes
 
-Check volume and brightness control without touching the trackpad:
+Check volume and brightness control without touching the trackpad. The values are restored at the end:
 
 ```bash
-./TrackpadPrototype.app/Contents/MacOS/TrackpadPrototype --selftest
+./MacTrack.app/Contents/MacOS/MacTrack --selftest
 ```
 
-Feed fake touches through the whole pad (sliders, circle shape, line shape, two-finger cancel, media button). Note: this sends one media key to your current music app:
+Feed fake touches through the whole pad (sliders, circle, line, two fingers, one media button). Note: this sends one Play/Pause key to your current music app:
 
 ```bash
-./TrackpadPrototype.app/Contents/MacOS/TrackpadPrototype --demo
+./MacTrack.app/Contents/MacOS/MacTrack --demo
 ```
 
-## Quit
+## Troubleshooting
 
-Press `Ctrl+C` in Terminal, or use the `⌘ Pad` menu in the menu bar → Quit.
+- **The pad does not appear.** Open the ⌘ Pad menu, click **Accessibility Permission…**, and turn on **MacTrack**. If it is already on, turn it off and on again, then open MacTrack again.
+- **Brightness does not change.** Brightness works on the built-in display only. External displays are not changed.
+- **No trackpad found.** Use the built-in trackpad or connect a Magic Trackpad, then open MacTrack again.
+- **A macOS update broke touch reading.** MacTrack reads touches through a private Apple framework (`MultitouchSupport`). Apple can change it in a future update.
 
-## Known prototype limits
+## Uninstall
 
-- Touches are read through Apple's private `MultitouchSupport` framework. It works on this Mac (macOS 27), but Apple can change it in a future update.
-- While right Command is held, pointer moves and clicks are hidden from other apps. Two-finger gestures (scroll, pinch, swipe) still go to macOS.
-- A tap in the middle does not pass a click through (the real app does).
-- No settings window, no per-app layouts, no shape teaching, no license or updates yet.
-- External Magic Trackpad works too, but only the built-in display is controlled for brightness.
+1. Quit MacTrack from the **⌘ Pad** menu.
+2. Move **MacTrack.app** to the Trash.
+3. Open **System Settings → Privacy & Security → Accessibility** and remove **MacTrack** from the list.
+
+## Limits of this prototype
+
+- No settings window, no per-app layouts, and no way to teach new shapes yet.
+- Only one shape is supported: a circle opens Mission Control.
+- A tap in the middle does not pass a click through to the app below.
+- While right Command is held, pointer moves and clicks are hidden from other apps. Scroll and other multi-finger gestures still go to macOS.
+- No license system, no updates, and no notarized signature.
+
+## License
+
+MIT. See [LICENSE](LICENSE).

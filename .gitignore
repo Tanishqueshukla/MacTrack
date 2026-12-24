@@ -1,6 +1,6 @@
 # Build output
-TrackpadPrototype.app/
 *.app/
+*.zip
 
 # macOS
 .DS_Store
