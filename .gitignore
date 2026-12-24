@@ -1,0 +1,6 @@
+# Build output
+TrackpadPrototype.app/
+*.app/
+
+# macOS
+.DS_Store
